@@ -1,12 +1,12 @@
 import { APP } from "@/lib/constants";
 import { Navbar } from "./navbar";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";    
 export function Hero() {
   return (
     <>
         <Navbar />
 
-        <section className="flex min-h-[calc(100vh-64px)] items-center justify-center px-6">
+     <section className="flex min-h-[calc(100vh-64px)] items-center justify-center px-6">
       <div className="max-w-3xl text-center">
         <p className="text-sm mb-4">
           🚀 AI Executive Assistant
@@ -21,14 +21,14 @@ export function Hero() {
   information, and automate repetitive work—all from one intelligent AI
   assistant.
 </p>
-<div className="mt-10 flex justify-center gap-4">
-  <button className="rounded-lg bg-black px-6 py-3 text-white transition hover:opacity-90">
+<div className="mt-10 flex flex-wrap justify-center gap-4">
+  <Button size="lg">
     Get Started
-  </button>
+  </Button>
 
-  <button className="rounded-lg border px-6 py-3 transition hover:bg-gray-100">
+  <Button variant="outline" size="lg">
     Watch Demo
-  </button>
+  </Button>
 </div>
               </div>
       </section>
