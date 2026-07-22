@@ -1,17 +1,14 @@
+import { Sidebar } from "@/components/dashboard/sidebar";
+import { WelcomeCard } from "@/components/dashboard/welcome-card";
+
 export default function DashboardPage() {
   return (
-    <main className="min-h-screen bg-slate-100">
-      <div className="mx-auto max-w-7xl p-8">
+    <main className="flex min-h-screen bg-slate-100">
+      <Sidebar />
 
-        <h1 className="text-4xl font-bold">
-          🤖 Peers AI Executive Assistant
-        </h1>
-
-        <p className="mt-2 text-gray-600">
-          Welcome to your AI workspace.
-        </p>
-
-      </div>
+      <section className="flex-1 p-8">
+        <WelcomeCard />
+      </section>
     </main>
   );
 }
