@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@/lib/supabase/client";
 
 export function RegisterForm() {
   const [email, setEmail] = useState("");
@@ -14,10 +14,12 @@ const router = useRouter();
   ) => {
     e.preventDefault();
 
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-    });
+    const supabase = createClient();
+
+const { error } = await supabase.auth.signUp({
+  email,
+  password,
+});
 
     if (error) {
       alert(error.message);
@@ -25,6 +27,7 @@ const router = useRouter();
     }
 
     alert("Account created! Check your email to verify your account.");
+router.push("/login");
   };
 
   return (
