@@ -1,6 +1,5 @@
-import { openai } from "@ai-sdk/openai";
 import { generateText } from "ai";
-
+import { model } from "@/lib/ai/core";
 import { ChatService } from "@/lib/services/chat-service";
 
 export const runtime = "nodejs";
@@ -42,9 +41,9 @@ export async function POST(req: Request) {
     );
 
     const result = await generateText({
-      model: openai("gpt-5.5"),
-      messages,
-    });
+  model,
+  messages,
+});
 
     await service.saveAssistantMessage(
       conversation.id,
