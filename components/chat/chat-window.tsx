@@ -1,9 +1,13 @@
 "use client";
 
-import type { UIMessage } from "ai";
+type ChatMessage = {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+};
 
 type ChatWindowProps = {
-  messages: UIMessage[];
+  messages: ChatMessage[];
 };
 
 export function ChatWindow({ messages }: ChatWindowProps) {
@@ -19,7 +23,7 @@ export function ChatWindow({ messages }: ChatWindowProps) {
         </p>
       </div>
 
-      <div className="flex-1 space-y-3 overflow-y-auto p-6">
+      <div className="flex-1 space-y-4 overflow-y-auto p-6">
         {messages.length === 0 ? (
           <p className="text-gray-400">
             Your conversations will appear here.
@@ -28,17 +32,13 @@ export function ChatWindow({ messages }: ChatWindowProps) {
           messages.map((message) => (
             <div
               key={message.id}
-              className={`rounded-lg p-3 ${
+              className={`max-w-[80%] rounded-lg p-3 whitespace-pre-wrap ${
                 message.role === "user"
-                  ? "ml-auto max-w-[80%] bg-blue-600 text-white"
-                  : "mr-auto max-w-[80%] bg-gray-100 text-gray-900"
+                  ? "ml-auto bg-blue-600 text-white"
+                  : "mr-auto bg-gray-100 text-gray-900"
               }`}
             >
-              {message.parts
-                ?.filter((part) => part.type === "text")
-                .map((part, index) => (
-                  <p key={index}>{part.text}</p>
-                ))}
+              {message.content}
             </div>
           ))
         )}

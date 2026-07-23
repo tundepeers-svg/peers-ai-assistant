@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { ConversationSidebar } from "@/components/chat/conversation-sidebar";
 
 import { Sidebar } from "@/components/dashboard/sidebar";
 import { Topbar } from "@/components/dashboard/topbar";
@@ -29,9 +30,13 @@ export default async function DashboardPage() {
         <section className="flex-1 p-8">
           <WelcomeCard />
 
-          <div className="mt-6 h-[70vh]">
-            <Chat />
-          </div>
+          <div className="mt-6 flex h-[70vh] overflow-hidden rounded-lg border bg-background">
+  <ConversationSidebar />
+
+  <div className="flex-1">
+    <Chat />
+  </div>
+</div>
 
           <div className="mt-6">
             <LogoutButton />

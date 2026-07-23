@@ -1,86 +1,68 @@
 import { openai } from "@ai-sdk/openai";
-import { streamText } from "ai";
+import { generateText } from "ai";
 
-import { createClient } from "@/lib/supabase/server";
-import {
-  createConversation,
-  getConversation,
-} from "@/lib/chat/conversations";
-import { saveMessage } from "@/lib/chat/messages";
-import { generateConversationTitle } from "@/lib/chat/titles";
+import { ChatService } from "@/lib/services/chat-service";
 
 export const runtime = "nodejs";
 
 export async function POST(req: Request) {
   try {
-    const supabase = await createClient();
+    const service = new ChatService();
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return new Response("Unauthorized", { status: 401 });
-    }
+    const user = await service.getCurrentUser();
 
     const {
       messages,
       conversationId,
     }: {
-      messages: any[];
+      messages: { role: string; content: string }[];
       conversationId?: string;
     } = await req.json();
-
-    let conversation;
-
-    if (conversationId) {
-      conversation = await getConversation(conversationId, user.id);
-    }
-
-    if (!conversation) {
-      const firstMessage =
-        messages.find((m) => m.role === "user")?.content ?? "New Chat";
-
-      conversation = await createConversation(
-        user.id,
-        generateConversationTitle(firstMessage)
-      );
-    }
 
     const latestUserMessage = [...messages]
       .reverse()
       .find((m) => m.role === "user");
 
-    if (latestUserMessage) {
-      await saveMessage(
-        conversation.id,
-        "user",
-        latestUserMessage.content
+    if (!latestUserMessage) {
+      return Response.json(
+        { error: "No user message found" },
+        { status: 400 }
       );
     }
 
-    const result = streamText({
+    const conversation = await service.ensureConversation(
+      user.id,
+      conversationId,
+      latestUserMessage.content
+    );
+
+    await service.saveUserMessage(
+      conversation.id,
+      latestUserMessage.content
+    );
+
+    const result = await generateText({
       model: openai("gpt-5.5"),
       messages,
-      onFinish: async ({ text }) => {
-        await saveMessage(
-          conversation.id,
-          "assistant",
-          text
-        );
-      },
     });
 
-    return result.toDataStreamResponse({
-      headers: {
-        "x-conversation-id": conversation.id,
-      },
+    await service.saveAssistantMessage(
+      conversation.id,
+      result.text
+    );
+
+    return Response.json({
+      id: crypto.randomUUID(),
+      role: "assistant",
+      content: result.text,
+      conversationId: conversation.id,
     });
   } catch (error) {
     console.error(error);
 
-    return new Response("Internal Server Error", {
-      status: 500,
-    });
+    return Response.json(
+      { error: "Internal Server Error" },
+      { status: 500 }
+    );
   }
 }
