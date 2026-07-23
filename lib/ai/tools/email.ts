@@ -5,7 +5,7 @@ import { sendEmail } from "@/lib/email/service";
 export const sendEmailTool = tool({
   description: "Send an email to a recipient.",
 
-  inputSchema: z.object({
+  parameters: z.object({
     to: z.string().email(),
     subject: z.string(),
     title: z.string(),

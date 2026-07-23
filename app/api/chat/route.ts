@@ -1,6 +1,8 @@
 import { generateText } from "ai";
 import { model } from "@/lib/ai/core";
 import { ChatService } from "@/lib/services/chat-service";
+import { SYSTEM_PROMPT } from "@/lib/ai/system-prompt";
+import { tools } from "@/lib/ai/tools";
 
 export const runtime = "nodejs";
 
@@ -40,11 +42,12 @@ export async function POST(req: Request) {
       latestUserMessage.content
     );
 
-    const result = await generateText({
+  const result = await generateText({
   model,
+  system: SYSTEM_PROMPT,
   messages,
+  tools,
 });
-
     await service.saveAssistantMessage(
       conversation.id,
       result.text
