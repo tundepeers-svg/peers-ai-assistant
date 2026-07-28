@@ -10,7 +10,7 @@ type PromptBoxProps = {
 export function PromptBox({ onSend }: PromptBoxProps) {
   const [prompt, setPrompt] = useState("");
 
-  function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
     const message = prompt.trim();
@@ -18,18 +18,14 @@ export function PromptBox({ onSend }: PromptBoxProps) {
     if (!message) return;
 
     onSend(message);
-
     setPrompt("");
   }
 
   return (
     <form
-  onSubmit={(e) => {
-    console.log("FORM SUBMITTED");
-    onSubmit(e);
-  }}
-  ...
->
+      onSubmit={handleSubmit}
+      className="mt-6 rounded-xl bg-white p-4 shadow"
+    >
       <div className="flex items-center gap-3">
         <input
           type="text"

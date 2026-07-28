@@ -1,4 +1,8 @@
-import { Message } from "./dashboard-content";
+type Message = {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+};
 
 type ChatWindowProps = {
   messages: Message[];
@@ -6,7 +10,7 @@ type ChatWindowProps = {
 
 export function ChatWindow({ messages }: ChatWindowProps) {
   return (
-    <div className="flex flex-1 flex-col rounded-xl bg-white shadow">
+   <div className="flex min-h-0 flex-1 flex-col rounded-xl bg-white shadow">
       <div className="border-b p-6">
         <h2 className="text-xl font-semibold">
           🤖 Peers AI Executive Assistant
@@ -17,7 +21,7 @@ export function ChatWindow({ messages }: ChatWindowProps) {
         </p>
       </div>
 
-      <div className="flex-1 space-y-3 p-6">
+     <div className="min-h-0 flex-1 overflow-y-auto space-y-3 p-6">
         {messages.length === 0 ? (
           <p className="text-gray-400">
             Your conversations will appear here.

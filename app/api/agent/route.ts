@@ -1,4 +1,4 @@
-import { generateText, stepCountIs } from "ai";
+import { generateText } from "ai";
 import { model } from "@/lib/ai/core";
 import { tools } from "@/lib/ai/tools";
 
@@ -19,7 +19,7 @@ export async function POST(req: Request) {
       model,
       prompt,
       tools,
-      stopWhen: stepCountIs(5),
+      maxSteps: 5,
     });
 
     return Response.json({

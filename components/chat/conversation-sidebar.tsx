@@ -26,7 +26,7 @@ export function ConversationSidebar() {
   }, []);
 
   return (
-    <aside className="w-72 border-r bg-background p-4 overflow-y-auto">
+    <aside className="w-80 shrink-0 border-r bg-background p-4 overflow-y-auto">
      <Link
   href="/dashboard"
   className="mb-4 block w-full rounded-md bg-primary px-4 py-2 text-center text-primary-foreground hover:opacity-90"
