@@ -1,4 +1,11 @@
-import { streamText, CoreMessage } from "ai";
+import {
+  streamText,
+  isStepCount,
+  createUIMessageStreamResponse,
+  convertToModelMessages,
+  toUIMessageStream,
+  type UIMessage,
+} from "ai";
 import { model } from "@/lib/ai/core";
 import { ChatService } from "@/lib/services/chat-service";
 import { SYSTEM_PROMPT } from "@/lib/ai/system-prompt";
@@ -12,15 +19,13 @@ export async function POST(req: Request) {
 
     const user = await service.getCurrentUser();
 
-    const {
-      messages,
-      conversationId,
-    }: {
-      messages: CoreMessage[];
-      conversationId?: string;
-    } = await req.json();
+    const body = await req.json();
 
-    const latestUserMessage = [...messages]
+    const uiMessages: UIMessage[] = body.messages;
+    const conversationId = body.conversationId;
+
+    // Find the latest user message to extract text for conversation title
+    const latestUserMessage = [...uiMessages]
       .reverse()
       .find((m) => m.role === "user");
 
@@ -31,12 +36,23 @@ export async function POST(req: Request) {
       );
     }
 
+    // Extract text content from UIMessage (supports both content and parts formats)
     const messageContent =
-      typeof latestUserMessage.content === "string"
-        ? latestUserMessage.content
-        : latestUserMessage.content
-            .map((part) => (part.type === "text" ? part.text : ""))
-            .join("");
+      "content" in latestUserMessage
+        ? typeof latestUserMessage.content === "string"
+          ? latestUserMessage.content
+          : Array.isArray(latestUserMessage.content)
+            ? latestUserMessage.content
+                .filter((part: any) => part.type === "text")
+                .map((part: any) => part.text)
+                .join("")
+            : ""
+        : "parts" in latestUserMessage
+          ? latestUserMessage.parts
+              .filter((part: any) => part.type === "text")
+              .map((part: any) => part.text)
+              .join("")
+          : "";
 
     const conversation = await service.ensureConversation(
       user.id,
@@ -50,36 +66,22 @@ export async function POST(req: Request) {
     console.log("User message:", messageContent);
     console.log("Conversation ID:", conversation.id);
 
-    // Log the exact JSON schema for sendGmail tool
-    console.log("\n===== SEND GMAIL TOOL SCHEMA =====");
-    const sendGmailTool = tools.sendGmail;
-    console.log("Tool object keys:", Object.keys(sendGmailTool));
+    // Convert UIMessage[] to ModelMessage[] using official AI SDK 7 helper
+    // Remove 'id' field as required by convertToModelMessages signature
+    const messagesWithoutId = uiMessages.map(({ id, ...rest }) => rest);
+    const modelMessages = await convertToModelMessages(messagesWithoutId, {
+      tools,
+    });
 
-    // Convert the Zod schema to JSON Schema (same way AI SDK does it)
-    if (sendGmailTool.parameters) {
-      try {
-        // Import zod-to-json-schema to see what gets generated
-        const { zodToJsonSchema } = await import("zod-to-json-schema");
-        const jsonSchema = zodToJsonSchema(sendGmailTool.parameters, "sendGmailParams");
-        console.log("Generated JSON Schema for sendGmail:");
-        console.log(JSON.stringify(jsonSchema, null, 2));
-
-        if (jsonSchema.definitions?.sendGmailParams) {
-          console.log("\nExtracted sendGmailParams schema:");
-          console.log(JSON.stringify(jsonSchema.definitions.sendGmailParams, null, 2));
-        }
-      } catch (error) {
-        console.error("Failed to convert schema:", error);
-      }
-    }
-    console.log("===========================\n");
+    console.log("Converted messages:", modelMessages.length);
+    console.log("===========================");
 
     const result = streamText({
       model,
       system: SYSTEM_PROMPT,
-      messages,
+      messages: modelMessages,
       tools,
-      maxSteps: 5,
+      stopWhen: isStepCount(5), // AI SDK 7: stop after 5 tool execution rounds
       onError: (error) => {
         console.error("STREAM ERROR:", error);
       },
@@ -92,8 +94,15 @@ export async function POST(req: Request) {
 
     console.log("===== STREAM CREATED, RETURNING RESPONSE =====");
 
+    // Convert TextStreamPart stream to UIMessageChunk stream
+    const uiMessageStream = toUIMessageStream({
+      stream: result.stream,
+      tools,
+    });
+
     // Return the stream with conversation ID in headers
-    return result.toDataStreamResponse({
+    return createUIMessageStreamResponse({
+      stream: uiMessageStream,
       headers: {
         "X-Conversation-Id": conversation.id,
       },

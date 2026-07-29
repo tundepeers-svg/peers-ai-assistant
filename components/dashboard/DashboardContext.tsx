@@ -1,41 +1,45 @@
-/**
- * Dashboard Context
- *
- * Provides communication between Executive Dashboard components and Chat
- * Allows Quick Actions to trigger chat messages
- */
-
 "use client";
 
-import { createContext, useContext, useState, ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useRef,
+  useCallback,
+  ReactNode,
+} from "react";
+
+type ChatHandler = (message: string) => void;
 
 type DashboardContextType = {
   sendChatMessage: (message: string) => void;
-  registerChatHandler: (handler: (message: string) => void) => void;
+  registerChatHandler: (handler: ChatHandler) => void;
 };
 
 const DashboardContext = createContext<DashboardContextType | undefined>(
   undefined
 );
 
-export function DashboardProvider({ children }: { children: ReactNode }) {
-  const [chatHandler, setChatHandler] = useState<
-    ((message: string) => void) | null
-  >(null);
+export function DashboardProvider({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const chatHandlerRef = useRef<ChatHandler | null>(null);
 
-  const sendChatMessage = (message: string) => {
-    if (chatHandler) {
-      chatHandler(message);
-    }
-  };
+  const registerChatHandler = useCallback((handler: ChatHandler) => {
+    chatHandlerRef.current = handler;
+  }, []);
 
-  const registerChatHandler = (handler: (message: string) => void) => {
-    setChatHandler(() => handler);
-  };
+  const sendChatMessage = useCallback((message: string) => {
+    chatHandlerRef.current?.(message);
+  }, []);
 
   return (
     <DashboardContext.Provider
-      value={{ sendChatMessage, registerChatHandler }}
+      value={{
+        sendChatMessage,
+        registerChatHandler,
+      }}
     >
       {children}
     </DashboardContext.Provider>
@@ -44,8 +48,12 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 
 export function useDashboard() {
   const context = useContext(DashboardContext);
+
   if (!context) {
-    throw new Error("useDashboard must be used within DashboardProvider");
+    throw new Error(
+      "useDashboard must be used within DashboardProvider"
+    );
   }
+
   return context;
 }
